@@ -1,8 +1,10 @@
 # Review Sentiment Analyzer
 
-[![Tests](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml) ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB) ![Streamlit](https://img.shields.io/badge/interface-Streamlit-FF4B4B)
+[![Tests](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml) ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB) [![Try it live](https://img.shields.io/badge/try%20it-live-FF4B4B?logo=streamlit&logoColor=white)](https://review-sentiment-analyzer-afz4pjcshlndw2bwmyaoku.streamlit.app/)
 
 **Do customers' words match their star ratings?** Upload a CSV of product reviews and this tool scores every review with VADER sentiment analysis, compares sentiment with star ratings, maps the words that push reviews up or down, and flags reviews whose text disagrees with their stars.
+
+**[▶ Try it live](https://review-sentiment-analyzer-afz4pjcshlndw2bwmyaoku.streamlit.app/)**: no install needed. Switch on the sample reviews or upload your own CSV.
 
 ![The web interface: headline numbers and sentiment by star rating](docs/app_overview.png)
 
