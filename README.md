@@ -1,5 +1,7 @@
 # Review Sentiment Analyzer
 
+[![Tests](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml) ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB)
+
 **Do customers' words match their star ratings?** This script scores every review in a CSV with VADER sentiment analysis, breaks sentiment down by star rating, flags reviews whose text disagrees with their stars, and saves charts you can drop into a report.
 
 ![Average VADER sentiment by star rating](docs/sentiment_by_rating.png)
@@ -46,7 +48,7 @@ It also writes to `output/`:
 
 ## Use your own reviews
 
-Any CSV works as long as it has a text column, a numeric rating and an ID. The defaults match exports from the [Amazon Reviews Exporter](https://microsoftedge.microsoft.com/addons/detail/amazon-reviews-exporter-/dkmkebgkmcnfpjbfhhknpggphfgnijop) browser extension (`content`, `rating`, `id`). For other column names:
+Any CSV works as long as it has a text column, a numeric rating and an ID. Rows without a numeric rating are skipped and counted, and blank reviews score as neutral. The defaults match exports from the [Amazon Reviews Exporter](https://microsoftedge.microsoft.com/addons/detail/amazon-reviews-exporter-/dkmkebgkmcnfpjbfhhknpggphfgnijop) browser extension (`content`, `rating`, `id`). For other column names:
 
 ```bash
 python main.py my_reviews.csv --text review_body --rating stars --id review_id --out results --show
@@ -58,4 +60,22 @@ python main.py my_reviews.csv --text review_body --rating stars --id review_id -
 - Reviews are labeled with VADER's standard cutoffs: compound ≥ 0.05 is positive, ≤ −0.05 is negative, and anything in between is neutral.
 - A review is flagged as a mismatch when it has 4–5 stars but negative text, or 1–2 stars but positive text.
 
-Built with Python, pandas, matplotlib and vaderSentiment.
+## Project structure
+
+```
+main.py                    the analyzer: scoring, summary, mismatch check, charts, CLI
+sample/sample_reviews.csv  30 short sample reviews to try it on
+tests/test_main.py         unit tests and an end-to-end run on the sample
+docs/                      charts used in this README
+```
+
+## Tests
+
+```bash
+pip install pytest
+pytest
+```
+
+GitHub Actions runs the linter ([ruff](https://docs.astral.sh/ruff/)) and the tests on every push.
+
+Built with Python, pandas, matplotlib and vaderSentiment. MIT licensed.

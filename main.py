@@ -43,6 +43,13 @@ def summarize(scored: pd.DataFrame, rating_col: str) -> pd.DataFrame:
     return by_star.join(mix.add_suffix(" %")).round(3)
 
 
+def find_mismatches(scored: pd.DataFrame, rating_col: str) -> pd.DataFrame:
+    """Reviews whose text disagrees with their stars: 4-5 stars but negative text, or 1-2 stars but positive text."""
+    r = scored[rating_col]
+    return scored[((r >= 4) & (scored["sentiment"] == "negative")) |
+                  ((r <= 2) & (scored["sentiment"] == "positive"))]
+
+
 def save_charts(scored: pd.DataFrame, rating_col: str, out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
@@ -84,23 +91,28 @@ def main() -> None:
         raise SystemExit(f"Missing column(s) {missing}. Columns found: {list(df.columns)}. "
                          "Use --text / --rating / --id to point at the right ones.")
 
+    df[args.rating] = pd.to_numeric(df[args.rating], errors="coerce")
+    dropped = int(df[args.rating].isna().sum())
+    df = df.dropna(subset=[args.rating])
+    if df.empty:
+        raise SystemExit(f"No numeric values in the '{args.rating}' column.")
+
     scored = analyze(df, args.text)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     scored.to_csv(out_dir / "scored_reviews.csv", index=False)
 
-    print(f"Reviews analyzed: {len(scored)}")
+    print(f"Reviews analyzed: {len(scored)}" + (f" (skipped {dropped} without a numeric rating)" if dropped else ""))
     print(f"Average compound score: {scored['compound'].mean():.3f}")
     print("Overall mix: " + ", ".join(f"{k} {v:.0f}%" for k, v in
                                        scored["sentiment"].value_counts(normalize=True).mul(100).items()))
     print("\nBy star rating:")
     print(summarize(scored, args.rating).to_string())
 
-    mismatch = scored[((scored[args.rating] >= 4) & (scored["sentiment"] == "negative")) |
-                      ((scored[args.rating] <= 2) & (scored["sentiment"] == "positive"))]
+    mismatch = find_mismatches(scored, args.rating)
     print(f"\nReviews whose text disagrees with their stars: {len(mismatch)}")
     for _, r in mismatch.head(5).iterrows():
-        print(f"  [{r[args.id]}] {r[args.rating]}★ {r['sentiment']}: {str(r[args.text])[:90]}")
+        print(f"  [{r[args.id]}] {r[args.rating]:g}★ {r['sentiment']}: {str(r[args.text])[:90]}")
 
     for path in save_charts(scored, args.rating, out_dir):
         print(f"Saved {path}")
