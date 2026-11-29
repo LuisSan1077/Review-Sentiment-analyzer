@@ -63,3 +63,21 @@ def test_cli_explains_missing_columns(tmp_path):
     result = subprocess.run([sys.executable, str(ROOT / "main.py"), str(bad)], capture_output=True, text=True)
     assert result.returncode != 0
     assert "Missing column" in result.stderr
+
+
+def test_word_impact_splits_positive_and_negative_words():
+    from main import word_impact
+
+    pos, neg = word_impact(["I love it, great value", "Terrible. I hate it.", "Love love love"])
+    assert pos.most_common(1)[0][0] == "love"
+    assert {"terrible", "hate"} <= set(neg)
+    assert not set(pos) & set(neg)
+
+
+def test_word_impact_flips_negated_words():
+    from main import word_impact
+
+    pos, neg = word_impact(["Not good at all", "No complaints", "Nothing special"])
+    assert "good" in neg and "special" in neg
+    assert "complaints" in pos
+    assert "no" not in neg and "not" not in neg

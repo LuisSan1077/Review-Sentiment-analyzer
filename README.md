@@ -1,23 +1,44 @@
 # Review Sentiment Analyzer
 
-[![Tests](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml) ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB)
+[![Tests](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/LuisSan1077/Review-Sentiment-analyzer/actions/workflows/tests.yml) ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB) ![Streamlit](https://img.shields.io/badge/interface-Streamlit-FF4B4B)
 
-**Do customers' words match their star ratings?** This script scores every review in a CSV with VADER sentiment analysis, breaks sentiment down by star rating, flags reviews whose text disagrees with their stars, and saves charts you can drop into a report.
+**Do customers' words match their star ratings?** Upload a CSV of product reviews and this tool scores every review with VADER sentiment analysis, compares sentiment with star ratings, maps the words that push reviews up or down, and flags reviews whose text disagrees with their stars.
 
-![Average VADER sentiment by star rating](docs/sentiment_by_rating.png)
+![The web interface: headline numbers and sentiment by star rating](docs/app_overview.png)
+
+## Update: November 2026
+
+I first built this as a Python script during my product management internship at AB7 Groupe, to rank products by what customers said about them. After the internship I came back to it to make it easier for employees to use, so you no longer need to know Python to run it:
+
+- **A point-and-click web interface.** Upload a CSV (or try the sample), pick the columns from dropdowns, and get the results, charts and a downloadable scored file in the browser.
+- **Word maps** of the strongest positive and negative words, so you can see at a glance what customers praise and what they complain about.
+- **Flagged reviews** in their own tab, plus filters to browse reviews by sentiment and star rating.
 
 ## Why
 
 Star ratings say *how* customers feel; the text says *why*. Putting the two side by side shows whether a product's 3-star reviews lean negative (a fixable problem worth digging into) or neutral, and surfaces reviews that are miscategorized, like a 2★ review that starts with "Love the idea…".
 
+## Word maps
+
+![Strongest positive and negative words in the sample reviews](docs/word_map.png)
+
+Each word's size is its **impact**: VADER's score for the word (about −4 to +4), added up over every time it appears. A negation in the three words before it flips the score, so "not good" counts against *good*, "nothing special" against *special*, and "no complaints" in favor. The app also lists the top 10 words on each side with their impact.
+
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-python main.py sample/sample_reviews.csv
+streamlit run app.py          # web interface, opens in your browser
+python main.py sample/sample_reviews.csv   # or the command-line version
 ```
 
-Output on the included sample (30 short sample reviews written for this demo):
+The interface has four tabs: **Overview** (headline numbers, sentiment by star rating, review counts), **Word map**, **Flagged reviews** and **All reviews** (filter by sentiment and stars). Column names are detected automatically for common exports (`content`/`review_body`, `rating`/`stars`, `id`/`review_id`) and can be changed in the sidebar.
+
+![Flagged reviews: text that disagrees with the star rating](docs/app_flagged.png)
+
+### Command-line output on the included sample
+
+(30 short sample reviews written for this demo)
 
 ```
 Reviews analyzed: 30
@@ -33,22 +54,21 @@ rating
 4             7         0.591         0.0        0.0       100.0
 5             9         0.650        11.1        0.0        88.9
 
+Strongest positive words: love, great, good, easy, best, perfectly, awesome, super
+Strongest negative words: wrong, broke, hate, praise, disappointed, terrible, unacceptable, damaged
+
 Reviews whose text disagrees with their stars: 2
   [25] 5★ negative: I was wrong to worry, this thing is awesome.
   [26] 2★ positive: Love the idea, hate the execution. Constant connection drops.
 ```
 
-The two mismatches also show where a word-based model struggles: "wrong" and "worry" pull a glowing review negative, and "love" lifts a complaint. That's a good reason to read flagged reviews by hand before acting on the numbers.
+The two mismatches show where a word-based model struggles: "wrong" and "worry" pull a glowing review negative, and "love" lifts a complaint. That's why flagged reviews are worth reading by hand before acting on the numbers.
 
-It also writes to `output/`:
-- `scored_reviews.csv`: every review with `neg`, `neu`, `pos`, `compound` and a `sentiment` label
-- `sentiment_by_rating.png` (above) and `rating_distribution.png`
-
-![Count of reviews by star rating](docs/rating_distribution.png)
+It writes to `output/`: `scored_reviews.csv` (every review with `neg`, `neu`, `pos`, `compound` and a `sentiment` label), `sentiment_by_rating.png`, `rating_distribution.png` and `word_map.png`.
 
 ## Use your own reviews
 
-Any CSV works as long as it has a text column, a numeric rating and an ID. Rows without a numeric rating are skipped and counted, and blank reviews score as neutral. The defaults match exports from the [Amazon Reviews Exporter](https://microsoftedge.microsoft.com/addons/detail/amazon-reviews-exporter-/dkmkebgkmcnfpjbfhhknpggphfgnijop) browser extension (`content`, `rating`, `id`). For other column names:
+Any CSV works as long as it has a text column and a numeric star rating (an ID column is optional in the app). The defaults match exports from the [Amazon Reviews Exporter](https://microsoftedge.microsoft.com/addons/detail/amazon-reviews-exporter-/dkmkebgkmcnfpjbfhhknpggphfgnijop) browser extension. Rows without a numeric rating are skipped and counted, and blank reviews score as neutral. On the command line, point at other columns with:
 
 ```bash
 python main.py my_reviews.csv --text review_body --rating stars --id review_id --out results --show
@@ -63,10 +83,11 @@ python main.py my_reviews.csv --text review_body --rating stars --id review_id -
 ## Project structure
 
 ```
-main.py                    the analyzer: scoring, summary, mismatch check, charts, CLI
+app.py                     web interface (Streamlit)
+main.py                    scoring, summary, mismatch check, word maps, charts, command line
 sample/sample_reviews.csv  30 short sample reviews to try it on
-tests/test_main.py         unit tests and an end-to-end run on the sample
-docs/                      charts used in this README
+tests/                     unit tests, an end-to-end run on the sample, and an interface smoke test
+docs/                      images used in this README
 ```
 
 ## Tests
@@ -78,4 +99,4 @@ pytest
 
 GitHub Actions runs the linter ([ruff](https://docs.astral.sh/ruff/)) and the tests on every push.
 
-Built with Python, pandas, matplotlib and vaderSentiment. MIT licensed.
+Built with Python, pandas, matplotlib, vaderSentiment, wordcloud and Streamlit. MIT licensed.
